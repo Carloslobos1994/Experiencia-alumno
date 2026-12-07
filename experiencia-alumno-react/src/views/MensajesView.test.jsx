@@ -88,3 +88,43 @@ describe('MensajesView - mensajería interna', () => {
     expect(screen.queryByRole('button', { name: 'Responder' })).not.toBeInTheDocument();
   });
 });
+
+describe('MensajesView - casos adicionales', () => {
+  beforeEach(() => {
+    mensajesService.recibidos.mockResolvedValue([RECIBIDO_NUEVO, { ...RECIBIDO_LEIDO, asunto: 'RE: Mensualidad de diciembre' }]);
+    mensajesService.enviados.mockResolvedValue([ENVIADO]);
+    mensajesService.contactos.mockResolvedValue([]);
+  });
+
+  it('si falla marcar como leído, el mensaje igual se muestra', async () => {
+    const user = userEvent.setup();
+    mensajesService.marcarLeido.mockRejectedValue(new Error('sin red'));
+    render(<MensajesView />);
+    await user.click(await screen.findByText('Coordinación EP3'));
+    expect(await screen.findByText('Yo me encargo de las vistas del alumno.')).toBeInTheDocument();
+  });
+
+  it('al responder un asunto que ya empieza con "RE:" no lo repite', async () => {
+    const user = userEvent.setup();
+    render(<MensajesView />);
+    await user.click(await screen.findByText('RE: Mensualidad de diciembre'));
+    await user.click(await screen.findByRole('button', { name: 'Responder' }));
+    expect(screen.getByLabelText('Asunto *')).toHaveValue('RE: Mensualidad de diciembre');
+  });
+
+  it('"Nuevo mensaje" abre el formulario y el aviso de envío se puede cerrar', async () => {
+    const user = userEvent.setup();
+    mensajesService.marcarLeido.mockResolvedValue({ ...RECIBIDO_NUEVO, leido: true });
+    mensajesService.enviar.mockResolvedValue({ id: 14 });
+    render(<MensajesView />);
+    await user.click(await screen.findByText('Coordinación EP3'));
+    await user.click(await screen.findByRole('button', { name: 'Responder' }));
+    await user.type(screen.getByLabelText('Mensaje *'), 'Gracias.');
+    await user.click(screen.getByRole('button', { name: 'Enviar Mensaje' }));
+    await screen.findByText('Mensaje enviado correctamente');
+    await user.click(screen.getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByText('Mensaje enviado correctamente')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Nuevo mensaje' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+});

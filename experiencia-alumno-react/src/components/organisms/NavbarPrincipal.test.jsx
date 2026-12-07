@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,5 +46,34 @@ describe('NavbarPrincipal - menú según el rol', () => {
     renderizar();
     await user.click(screen.getByRole('button', { name: /cerrar sesión/i }));
     expect(logout).toHaveBeenCalled();
+  });
+});
+
+describe('NavbarPrincipal - carrito del alumno', () => {
+  it('el ALUMNO ve el contador del carrito y los demás roles no', () => {
+    useAuth.mockReturnValue({ usuario: { nombre: 'Carlos', rol: 'ALUMNO' }, logout: vi.fn() });
+    mensajesService.noLeidos.mockResolvedValue({ noLeidos: 0 });
+    const { unmount } = renderizar();
+    expect(screen.getByLabelText('Carrito: 0 cuota(s)')).toHaveAttribute('href', '/alumno/carrito');
+    unmount();
+    useAuth.mockReturnValue({ usuario: { nombre: 'Mario', rol: 'PROFESOR' }, logout: vi.fn() });
+    renderizar();
+    expect(screen.queryByLabelText(/carrito/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('NavbarPrincipal - sin sesión o sin conexión', () => {
+  it('sin usuario no pide mensajes no leídos', () => {
+    useAuth.mockReturnValue({ usuario: null, logout: vi.fn() });
+    renderizar();
+    expect(mensajesService.noLeidos).not.toHaveBeenCalled();
+  });
+
+  it('si falla el contador de mensajes no muestra la burbuja', async () => {
+    useAuth.mockReturnValue({ usuario: { nombre: 'Carlos', rol: 'ALUMNO' }, logout: vi.fn() });
+    mensajesService.noLeidos.mockRejectedValue(new Error('sin red'));
+    renderizar();
+    await waitFor(() => expect(mensajesService.noLeidos).toHaveBeenCalled());
+    expect(screen.queryByLabelText(/mensajes sin leer/)).not.toBeInTheDocument();
   });
 });

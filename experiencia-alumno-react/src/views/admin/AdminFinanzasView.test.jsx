@@ -122,3 +122,86 @@ describe('AdminFinanzasView - Finanzas carga y controla las mensualidades', () =
     confirmar.mockRestore();
   });
 });
+
+describe('AdminFinanzasView - casos adicionales', () => {
+  beforeEach(() => {
+    finanzasService.cuotas.mockResolvedValue(CUOTAS);
+    finanzasService.boletas.mockResolvedValue(BOLETAS);
+    finanzasService.categorias.mockResolvedValue([{ id: 1, nombre: 'Mensualidad' }]);
+    usuariosService.listar.mockResolvedValue(ALUMNOS);
+  });
+
+  it('si se cancela la confirmación no elimina la cuota', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<AdminFinanzasView />);
+    await user.click((await screen.findAllByRole('button', { name: 'Eliminar' }))[0]);
+    expect(finanzasService.eliminarCuota).not.toHaveBeenCalled();
+    confirmar.mockRestore();
+  });
+
+  it('muestra y permite cerrar el error al eliminar una cuota', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    finanzasService.eliminarCuota.mockRejectedValue({ response: { data: { mensaje: 'La cuota ya fue pagada' } } });
+    render(<AdminFinanzasView />);
+    await user.click((await screen.findAllByRole('button', { name: 'Eliminar' }))[0]);
+    expect(await screen.findByText('La cuota ya fue pagada')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByText('La cuota ya fue pagada')).not.toBeInTheDocument();
+    confirmar.mockRestore();
+  });
+
+  it('Cancelar cierra el formulario de cuota', async () => {
+    const user = userEvent.setup();
+    render(<AdminFinanzasView />);
+    await user.click(await screen.findByRole('button', { name: 'Asignar cuota' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('si el backend falla al cargar, muestra el error y los totales en cero', async () => {
+    finanzasService.cuotas.mockRejectedValue({ response: { data: { mensaje: 'Sin conexión con el servidor' } } });
+    render(<AdminFinanzasView />);
+    expect(await screen.findByText('Sin conexión con el servidor')).toBeInTheDocument();
+    expect(screen.getAllByText('$0').length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('AdminFinanzasView - monto con separador de miles', () => {
+  beforeEach(() => {
+    finanzasService.cuotas.mockResolvedValue(CUOTAS);
+    finanzasService.boletas.mockResolvedValue(BOLETAS);
+    finanzasService.categorias.mockResolvedValue([{ id: 1, nombre: 'Mensualidad' }]);
+    usuariosService.listar.mockResolvedValue(ALUMNOS);
+  });
+
+  it('"135.000" se guarda como 135000 y un monto muy bajo se rechaza', async () => {
+    const user = userEvent.setup();
+    finanzasService.crearLote.mockResolvedValue({ creadas: 4, omitidas: 0 });
+    render(<AdminFinanzasView />);
+    await user.click(await screen.findByRole('button', { name: 'Carga masiva' }));
+    const monto = screen.getByLabelText('Monto (CLP) *');
+    expect(monto).toHaveValue('319.000');
+    await user.clear(monto);
+    await user.type(monto, '135');
+    expect(screen.getByText(/El monto debe estar entre/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(finanzasService.crearLote).not.toHaveBeenCalled();
+    await user.type(monto, '.000');
+    expect(monto).toHaveValue('135.000');
+    expect(screen.getByText('Se cobrará $135.000')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Vencimiento *'), { target: { value: '2027-03-05' } });
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(finanzasService.crearLote).toHaveBeenCalledWith(expect.objectContaining({ monto: 135000 }));
+  });
+
+  it('si se borra el monto pide ingresarlo', async () => {
+    const user = userEvent.setup();
+    render(<AdminFinanzasView />);
+    await user.click(await screen.findByRole('button', { name: 'Asignar cuota' }));
+    await user.clear(screen.getByLabelText('Monto (CLP) *'));
+    expect(screen.getByText('Ingresa el monto')).toBeInTheDocument();
+    expect(screen.getByText('Ejemplo: 319.000')).toBeInTheDocument();
+  });
+});

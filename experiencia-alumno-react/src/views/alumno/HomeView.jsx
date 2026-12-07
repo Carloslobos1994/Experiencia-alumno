@@ -94,7 +94,7 @@ function HomeView() {
             ) : (
               <Row className="g-3">
                 {datos.evaluaciones.map((ev) => (
-                  <Col key={ev.id} xs={12} sm={6} xl={3}>
+                  <Col key={ev.id} xs={12} md={6} xl={3}>
                     <TarjetaEvaluacion evaluacion={ev} />
                   </Col>
                 ))}

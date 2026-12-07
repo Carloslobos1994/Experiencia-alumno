@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { agruparContactos, filtrarContactos, normalizar } from './contactos';
 
 const CONTACTOS = [
-  { id: 1, nombre: 'María Finanzas', email: 'mariafinanzas@adminduocuc.cl', rol: 'ADMIN' },
-  { id: 2, nombre: 'Mario Adrián Huerta Silva', email: 'mari.huertas@profesorduocuc.cl', rol: 'PROFESOR' },
+  { id: 1, nombre: 'María Finanzas', email: 'maria@adminduocuc.cl', rol: 'ADMIN' },
+  { id: 2, nombre: 'Mario Adrián Huerta Silva', email: 'mario@profesorduocuc.cl', rol: 'PROFESOR' },
   { id: 3, nombre: 'Emilio Núñez', email: 'emilio@duocuc.cl', rol: 'ALUMNO' },
   { id: 4, nombre: 'Marcelo Pincheira', email: 'marcelo@duocuc.cl', rol: 'ALUMNO' },
 ];

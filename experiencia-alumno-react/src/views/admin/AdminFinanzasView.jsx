@@ -5,7 +5,7 @@ import { Button, Card, Col, Container, Form, Modal, Row, Tab, Table, Tabs } from
 import { useDatos } from '../../hooks/useDatos';
 import { finanzasService, usuariosService } from '../../api/servicios';
 import { mensajeError } from '../../utils/errores';
-import { formatearFechaHora, formatearPesos } from '../../utils/formato';
+import { errorMonto, formatearFechaHora, formatearMiles, formatearPesos, parsearMonto } from '../../utils/formato';
 import Cargando from '../../components/atoms/Cargando';
 import AlertaMensaje from '../../components/atoms/AlertaMensaje';
 import EncabezadoPagina from '../../components/molecules/EncabezadoPagina';
@@ -29,6 +29,7 @@ function AdminFinanzasView() {
   const [errorForm, setErrorForm] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [errorAccion, setErrorAccion] = useState(null);
+  const [montoTocado, setMontoTocado] = useState(false);
 
   if (cargando) {
     return <Cargando />;
@@ -43,12 +44,19 @@ function AdminFinanzasView() {
 
   const abrir = (modo) => {
     setErrorForm(null);
+    setMontoTocado(false);
     setFormulario({ ...CUOTA_VACIA, modo, categoriaId: datos?.categorias[0]?.id ?? '' });
   };
+
+  const errorDelMonto = formulario ? errorMonto(formulario.monto) : null;
 
   const guardar = async (evento) => {
     evento.preventDefault();
     setErrorForm(null);
+    setMontoTocado(true);
+    if (errorDelMonto) {
+      return;
+    }
     const base = {
       categoriaId: Number(formulario.categoriaId),
       concepto: formulario.concepto,
@@ -185,7 +193,16 @@ function AdminFinanzasView() {
                 <Col>
                   <Form.Group className="mb-3" controlId="cuMonto">
                     <Form.Label className="fw-semibold">Monto (CLP) *</Form.Label>
-                    <Form.Control type="number" min="1" value={formulario.monto} onChange={cambiar('monto')} required />
+                    {/* Texto con separador de miles: "135.000" se guarda como 135000 (no como 135) */}
+                    <Form.Control inputMode="numeric" value={formatearMiles(formulario.monto)} required
+                      onChange={(e) => { setMontoTocado(true); setFormulario((f) => ({ ...f, monto: parsearMonto(e.target.value) })); }}
+                      isInvalid={montoTocado && Boolean(errorDelMonto)} aria-describedby="ayudaMonto" />
+                    {montoTocado && errorDelMonto && (
+                      <Form.Control.Feedback type="invalid" className="d-block">{errorDelMonto}</Form.Control.Feedback>
+                    )}
+                    <Form.Text id="ayudaMonto" muted>
+                      {formulario.monto ? `Se cobrará ${formatearPesos(formulario.monto)}` : 'Ejemplo: 319.000'}
+                    </Form.Text>
                   </Form.Group>
                 </Col>
                 <Col>

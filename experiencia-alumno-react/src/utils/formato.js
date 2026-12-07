@@ -57,3 +57,30 @@ export function iniciales(nombre) {
     .map((parte) => parte[0].toUpperCase())
     .join('');
 }
+
+/** 135000 -> "135.000" (para mostrar un monto mientras se escribe, sin el signo $). */
+export function formatearMiles(valor) {
+  if (valor === '' || valor === null || valor === undefined) {
+    return '';
+  }
+  return Number(valor).toLocaleString('es-CL', { maximumFractionDigits: 0 });
+}
+
+/** "135.000" o "$135.000" -> 135000. Los puntos son separadores de miles (formato chileno). */
+export function parsearMonto(texto) {
+  const digitos = (texto ?? '').toString().replace(/\D/g, '');
+  return digitos === '' ? '' : Number(digitos);
+}
+
+/** Monto valido para una cuota: entre $1.000 y $10.000.000. */
+export const MONTO_MINIMO = 1000;
+export const MONTO_MAXIMO = 10000000;
+export function errorMonto(monto) {
+  if (monto === '' || monto === null || monto === undefined) {
+    return 'Ingresa el monto';
+  }
+  if (monto < MONTO_MINIMO || monto > MONTO_MAXIMO) {
+    return `El monto debe estar entre ${formatearPesos(MONTO_MINIMO)} y ${formatearPesos(MONTO_MAXIMO)}`;
+  }
+  return null;
+}

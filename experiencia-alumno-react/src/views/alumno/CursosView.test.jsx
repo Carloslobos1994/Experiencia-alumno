@@ -60,3 +60,11 @@ describe('CursosView - asignaturas inscritas con notas y promedio', () => {
     expect(await screen.findByText(/no se pudo conectar con el servidor/i)).toBeInTheDocument();
   });
 });
+
+describe('CursosView - promedio reprobatorio', () => {
+  it('un promedio bajo 4.0 se muestra en rojo', async () => {
+    academicoService.misNotas.mockResolvedValue([{ ...CURSOS[0], promedio: 3.5 }]);
+    render(<CursosView />);
+    expect(await screen.findByText('3.5')).toHaveClass('bg-danger');
+  });
+});

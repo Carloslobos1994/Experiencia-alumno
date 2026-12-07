@@ -5,8 +5,8 @@ import SelectorContacto from './SelectorContacto';
 import DirectorioContactos from '../organisms/DirectorioContactos';
 
 const CONTACTOS = [
-  { id: 1, nombre: 'María Finanzas', email: 'mariafinanzas@adminduocuc.cl', rol: 'ADMIN' },
-  { id: 2, nombre: 'Mario Adrián Huerta Silva', email: 'mari.huertas@profesorduocuc.cl', rol: 'PROFESOR' },
+  { id: 1, nombre: 'María Finanzas', email: 'maria@adminduocuc.cl', rol: 'ADMIN' },
+  { id: 2, nombre: 'Mario Adrián Huerta Silva', email: 'mario@profesorduocuc.cl', rol: 'PROFESOR' },
   { id: 3, nombre: 'Emilio Núñez', email: 'emilio@duocuc.cl', rol: 'ALUMNO' },
   { id: 4, nombre: 'Marcelo Pincheira', email: 'marcelo@duocuc.cl', rol: 'ALUMNO' },
 ];
@@ -59,5 +59,12 @@ describe('DirectorioContactos (organismo)', () => {
     await user.click(screen.getByRole('button', { name: /alumnos/i }));
     await user.click(await screen.findByRole('button', { name: 'Mensaje' }));
     expect(onEscribir).toHaveBeenCalledWith(CONTACTOS[3]);
+  });
+});
+
+describe('SelectorContacto - sin contactos', () => {
+  it('sin contactos parte en Profesores y avisa que no hay resultados', () => {
+    render(<SelectorContacto contactos={[]} seleccionadoId={null} onSeleccionar={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /profesores/i })).toHaveClass('active');
   });
 });

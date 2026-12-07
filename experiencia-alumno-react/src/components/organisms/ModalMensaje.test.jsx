@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import ModalMensaje from './ModalMensaje';
@@ -9,7 +9,7 @@ vi.mock('../../api/servicios', () => ({
 }));
 
 const CONTACTOS = [
-  { id: 2, nombre: 'Mario Adrián Huerta Silva', email: 'mari.huertas@profesorduocuc.cl', rol: 'PROFESOR' },
+  { id: 2, nombre: 'Mario Adrián Huerta Silva', email: 'mario@profesorduocuc.cl', rol: 'PROFESOR' },
   { id: 5, nombre: 'Marcelo Pincheira', email: 'marcelo@duocuc.cl', rol: 'ALUMNO' },
 ];
 
@@ -73,6 +73,27 @@ describe('ModalMensaje (organismo) - redactar y responder', () => {
     render(<ModalMensaje contactos={CONTACTOS} onCerrar={onCerrar} />);
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(onCerrar).toHaveBeenCalled();
+    expect(mensajesService.enviar).not.toHaveBeenCalled();
+  });
+});
+
+describe('ModalMensaje - destinatario fijo y envío incompleto', () => {
+  it('muestra el correo del destinatario fijo o, si no lo tiene, su rol', () => {
+    const { unmount } = render(<ModalMensaje onCerrar={vi.fn()} onEnviado={vi.fn()} destinatario={{ id: 2, nombre: 'Mario', email: 'mario@profesorduocuc.cl' }} />);
+    expect(screen.getByDisplayValue('Mario (mario@profesorduocuc.cl)')).toBeInTheDocument();
+    unmount();
+    render(<ModalMensaje onCerrar={vi.fn()} onEnviado={vi.fn()} destinatario={{ id: 1, nombre: 'María', rol: 'ADMIN' }} />);
+    expect(screen.getByDisplayValue('María (Administración)')).toBeInTheDocument();
+  });
+
+  it('un destinatario sin correo ni rol conocido solo muestra el nombre', () => {
+    render(<ModalMensaje onCerrar={vi.fn()} onEnviado={vi.fn()} destinatario={{ id: 9, nombre: 'Invitado', rol: 'OTRO' }} />);
+    expect(screen.getByDisplayValue('Invitado ()')).toBeInTheDocument();
+  });
+
+  it('si se envía el formulario incompleto (Enter) no llama al backend', () => {
+    render(<ModalMensaje onCerrar={vi.fn()} onEnviado={vi.fn()} contactos={[]} />);
+    fireEvent.submit(screen.getByLabelText('Asunto *').closest('form'));
     expect(mensajesService.enviar).not.toHaveBeenCalled();
   });
 });

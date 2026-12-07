@@ -93,3 +93,24 @@ describe('EncuestasView - el alumno responde la encuesta docente', () => {
     expect(await screen.findByText('Ya respondiste esta encuesta')).toBeInTheDocument();
   });
 });
+
+describe('EncuestasView - avisos', () => {
+  it('el aviso de éxito y el error se pueden cerrar', async () => {
+    const user = userEvent.setup();
+    encuestasService.pendientes.mockResolvedValue([ENCUESTA]);
+    encuestasService.responder.mockRejectedValueOnce({ response: { data: { mensaje: 'Ya respondiste esta encuesta' } } }).mockResolvedValueOnce({});
+    render(<EncuestasView />);
+    await screen.findByText('Encuesta Docente 2026-2');
+    for (const pregunta of PREGUNTAS) {
+      await responderPregunta(user, pregunta.texto, 4);
+    }
+    await user.click(screen.getByRole('button', { name: 'Enviar encuesta' }));
+    expect(await screen.findByText('Ya respondiste esta encuesta')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByText('Ya respondiste esta encuesta')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Enviar encuesta' }));
+    await screen.findByText(/fue registrada/i);
+    await user.click(screen.getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByText(/fue registrada/i)).not.toBeInTheDocument();
+  });
+});

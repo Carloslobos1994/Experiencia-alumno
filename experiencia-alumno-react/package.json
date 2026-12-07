@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "test:unit": "vitest run --project unit",
+    "test:browser": "vitest run --project chromium"
   },
   "dependencies": {
     "axios": "^1.12.0",

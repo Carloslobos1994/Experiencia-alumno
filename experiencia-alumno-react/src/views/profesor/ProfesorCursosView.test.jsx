@@ -158,3 +158,53 @@ describe('ProfesorCursosView - evaluaciones y notas del profesor', () => {
     expect(await screen.findByText('Guardada')).toBeInTheDocument();
   });
 });
+
+describe('ProfesorCursosView - casos adicionales', () => {
+  beforeEach(() => {
+    academicoService.cursos.mockResolvedValue(CURSOS);
+    academicoService.evaluacionesCurso.mockImplementation((cursoId) =>
+      Promise.resolve(cursoId === 1 ? EVALUACIONES_FULLSTACK : EVALUACIONES_MOVILES));
+  });
+
+  it('el error al eliminar una evaluación se muestra y se puede cerrar', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    academicoService.eliminarEvaluacion.mockRejectedValue({ response: { data: { mensaje: 'La evaluación tiene notas registradas' } } });
+    render(<ProfesorCursosView />);
+    await screen.findByText('Evaluación Parcial 1');
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar' })[0]);
+    expect(await screen.findByText('La evaluación tiene notas registradas')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByText('La evaluación tiene notas registradas')).not.toBeInTheDocument();
+    confirmar.mockRestore();
+  });
+
+  it('Cancelar cierra el formulario de evaluación', async () => {
+    const user = userEvent.setup();
+    render(<ProfesorCursosView />);
+    await user.click(await screen.findByRole('button', { name: 'Nueva evaluación' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByLabelText('Título *')).not.toBeInTheDocument());
+  });
+
+  it('planilla: si el backend rechaza la nota muestra el error en la fila y se puede cerrar la planilla', async () => {
+    const user = userEvent.setup();
+    academicoService.alumnosCurso.mockResolvedValue([{ id: 4, nombre: 'Carlos Lobos' }]);
+    academicoService.notasEvaluacion.mockResolvedValue([]);
+    academicoService.registrarNota.mockRejectedValue({ response: { data: { mensaje: 'El alumno no está inscrito' } } });
+    render(<ProfesorCursosView />);
+    await screen.findByText('Evaluación Parcial 1');
+    await user.click(screen.getAllByRole('button', { name: 'Notas' })[0]);
+    await user.type(await screen.findByLabelText('Nota de Carlos Lobos'), '5');
+    await user.click(screen.getAllByRole('button', { name: 'Guardar' })[0]);
+    expect(await screen.findByText('El alumno no está inscrito')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByLabelText('Nota de Carlos Lobos')).not.toBeInTheDocument());
+  });
+
+  it('si la suma de ponderaciones no llega a 100% el indicador queda en amarillo', async () => {
+    academicoService.evaluacionesCurso.mockResolvedValue([EVALUACIONES_FULLSTACK[0]]);
+    render(<ProfesorCursosView />);
+    expect(await screen.findByText(/20% asignado/)).toHaveClass('bg-warning');
+  });
+});

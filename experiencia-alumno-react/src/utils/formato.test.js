@@ -1,3 +1,4 @@
+import * as mFmt from './formato';
 import { describe, expect, it } from 'vitest';
 import {
   claseNota,
@@ -45,5 +46,25 @@ describe('utils/formato', () => {
   it('obtiene las iniciales del nombre', () => {
     expect(iniciales('Carlos Iván Lobos')).toBe('CI');
     expect(iniciales('')).toBe('?');
+  });
+});
+
+describe('utils/formato - montos en formato chileno', () => {
+
+  it('formatearMiles y parsearMonto: "135.000" es 135000, no 135', () => {
+    expect(mFmt.formatearMiles(135000)).toBe('135.000');
+    expect(mFmt.formatearMiles('')).toBe('');
+    expect(mFmt.formatearMiles(null)).toBe('');
+    expect(mFmt.parsearMonto('135.000')).toBe(135000);
+    expect(mFmt.parsearMonto('$319.000')).toBe(319000);
+    expect(mFmt.parsearMonto('')).toBe('');
+    expect(mFmt.parsearMonto(undefined)).toBe('');
+  });
+
+  it('errorMonto exige un monto entre $1.000 y $10.000.000', () => {
+    expect(mFmt.errorMonto('')).toBe('Ingresa el monto');
+    expect(mFmt.errorMonto(135)).toMatch(/entre \$1\.000 y \$10\.000\.000/);
+    expect(mFmt.errorMonto(20000000)).toMatch(/entre/);
+    expect(mFmt.errorMonto(319000)).toBeNull();
   });
 });

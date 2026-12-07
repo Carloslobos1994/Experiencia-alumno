@@ -142,6 +142,12 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                        <configuration>
+                            <!-- La clase main solo arranca Spring (SpringApplication.run): no tiene logica que probar -->
+                            <excludes>
+                                <exclude>cl/duoc/experienciaalumno/ExperienciaAlumnoApiApplication.class</exclude>
+                            </excludes>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

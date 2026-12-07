@@ -92,20 +92,20 @@ public class DataInitializer implements CommandLineRunner {
         String pass = passwordEncoder.encode(PASSWORD_DEMO);
 
         // ---------- Usuarios ----------
-        Usuario finanzas = usuarioRepository.save(new Usuario("María Finanzas", "9.999.999-9",
-                "mariafinanzas@adminduocuc.cl", pass, Rol.ADMIN, null, "Plaza Oeste"));
+        Usuario finanzas = usuarioRepository.save(new Usuario("María Finanzas", "09.999.999-3",
+                "maria@adminduocuc.cl", pass, Rol.ADMIN, null, "Plaza Oeste"));
 
         Usuario mario = usuarioRepository.save(new Usuario("Mario Adrián Huerta Silva", "12.345.678-5",
-                "mari.huertas@profesorduocuc.cl", pass, Rol.PROFESOR, null, "Plaza Oeste"));
-        Usuario dusty = usuarioRepository.save(new Usuario("Dusty César Tessini Panes", "13.456.789-2",
-                "du.tessini@profesor.duocuc.cl", pass, Rol.PROFESOR, null, "Plaza Oeste"));
+                "mario@profesorduocuc.cl", pass, Rol.PROFESOR, null, "Plaza Oeste"));
+        Usuario dusty = usuarioRepository.save(new Usuario("Dusty César Tessini Panes", "13.456.789-9",
+                "dusty@profesorduocuc.cl", pass, Rol.PROFESOR, null, "Plaza Oeste"));
         mario.setFotoUrl("/avatars/mario.jpg");
         dusty.setFotoUrl("/avatars/dusty.jpg");
 
         String analista = "Analista Programador";
         String ingenieria = "Ingeniería en Informática";
         Usuario carlos = usuarioRepository.save(new Usuario("Carlos Iván Lobos Escobar", "11.111.111-1",
-                "carlos.lobos@duocuc.cl", pass, Rol.ALUMNO, analista, "Plaza Oeste"));
+                "carlos@duocuc.cl", pass, Rol.ALUMNO, analista, "Plaza Oeste"));
         Usuario marcelo = usuarioRepository.save(new Usuario("Marcelo Pincheira", "22.222.222-2",
                 "marcelo@duocuc.cl", pass, Rol.ALUMNO, ingenieria, "Plaza Oeste"));
         Usuario angelo = usuarioRepository.save(new Usuario("Angelo Olivares", "33.333.333-3",
@@ -242,9 +242,9 @@ public class DataInitializer implements CommandLineRunner {
 
         log.info("==========================================================");
         log.info(" Datos de demostracion cargados. Contrasena: {}", PASSWORD_DEMO);
-        log.info(" ADMIN    : mariafinanzas@adminduocuc.cl");
-        log.info(" PROFESOR : mari.huertas@profesorduocuc.cl | du.tessini@profesor.duocuc.cl");
-        log.info(" ALUMNO   : carlos.lobos@duocuc.cl | marcelo@duocuc.cl");
+        log.info(" ADMIN    : maria@adminduocuc.cl");
+        log.info(" PROFESOR : mario@profesorduocuc.cl | dusty@profesorduocuc.cl");
+        log.info(" ALUMNO   : carlos@duocuc.cl | marcelo@duocuc.cl");
         log.info("            angelo@duocuc.cl | emilio@duocuc.cl");
         log.info(" Swagger  : http://localhost:8080/swagger-ui/index.html");
         log.info("==========================================================");

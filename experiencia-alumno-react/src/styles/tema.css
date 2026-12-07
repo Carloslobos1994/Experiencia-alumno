@@ -1,0 +1,260 @@
+/* ==========================================================================
+   src/styles/tema.css
+   Hoja de estilos propia de Experiencia Alumno (se importa una sola vez en main.jsx).
+   Complementa a Bootstrap: Bootstrap da la grilla responsiva y los componentes,
+   y aqui definimos los colores institucionales, las tarjetas y las secciones.
+   ========================================================================== */
+
+:root {
+  --ea-azul: #002b49;
+  --ea-azul-claro: #0d6efd;
+  --ea-amarillo: #ffb81c;
+  --ea-gris: #f4f6f9;
+  --ea-texto-suave: #6c757d;
+  --ea-radio: 0.75rem;
+  --ea-sombra: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- Navegacion publica ---------- */
+.navbar-publica {
+  background-color: var(--ea-azul);
+}
+.navbar-publica .nav-link.active {
+  color: var(--ea-amarillo) !important;
+  font-weight: 600;
+}
+/* Marca del portal: logo Duoc UC (PNG sin fondo) + sombrero + nombre */
+.marca-logo {
+  height: 26px;
+  width: auto;
+}
+.marca-separador {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.marca-sombrero {
+  height: 22px;
+  width: auto;
+}
+.marca-texto {
+  color: #fff;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.navbar-portal .nav-link {
+  color: rgba(255, 255, 255, 0.8);
+}
+.navbar-portal .nav-link:hover {
+  color: #fff;
+}
+.enlace-perfil:hover span {
+  text-decoration: underline;
+}
+/* En celular la zona del usuario va en su propia fila, ordenada */
+@media (max-width: 1199.98px) {
+  .navbar-portal .zona-usuario {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 0.75rem 0 0.25rem;
+    margin-top: 0.5rem;
+  }
+}
+
+/* ---------- Portada (hero) ---------- */
+.hero-publico {
+  background: linear-gradient(135deg, var(--ea-azul) 0%, #13406b 100%);
+  color: #fff;
+  padding: 4rem 0;
+}
+.imagen-portada {
+  max-height: 320px;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.3));
+}
+
+/* ---------- Secciones ---------- */
+.seccion {
+  padding: 3.5rem 0;
+}
+.seccion-alterna {
+  background-color: #fff;
+}
+.titulo-seccion {
+  color: var(--ea-azul);
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+  position: relative;
+}
+.titulo-seccion::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 0.5rem;
+  border-radius: 2px;
+  background: var(--ea-amarillo);
+}
+.lista-check {
+  list-style: none;
+  padding-left: 0;
+}
+.lista-check li::before {
+  content: '✔';
+  color: #198754;
+  margin-right: 0.5rem;
+}
+
+/* ---------- Tarjetas (cards) ---------- */
+.tarjeta-rol,
+.tarjeta-noticia,
+.tarjeta-equipo,
+.tarjeta-cuota {
+  border-radius: var(--ea-radio) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.tarjeta-rol:hover,
+.tarjeta-noticia:hover,
+.tarjeta-equipo:hover,
+.tarjeta-cuota:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.12) !important;
+}
+.icono-rol {
+  font-size: 2.25rem;
+}
+.tarjeta-cuota {
+  border-top: 4px solid var(--ea-amarillo) !important;
+}
+.tarjeta-cuota.en-carrito {
+  border-top-color: #198754 !important;
+  background-color: #f3fbf6;
+}
+.monto-cuota {
+  font-size: 1.35rem;
+  color: var(--ea-azul);
+}
+.resumen-carrito {
+  border-left: 5px solid #198754 !important;
+  position: sticky;
+  top: 0.5rem;
+  z-index: 10;
+}
+
+/* ---------- Video embebido ---------- */
+.video-plataforma {
+  border-radius: var(--ea-radio);
+  overflow: hidden;
+  box-shadow: var(--ea-sombra);
+  background: #000;
+}
+.video-plataforma video {
+  object-fit: cover;
+}
+
+/* ---------- Footer informativo ---------- */
+.footer-informativo {
+  background-color: var(--ea-azul);
+  color: #c9d3dd;
+}
+.footer-informativo a {
+  color: var(--ea-amarillo);
+  text-decoration: none;
+}
+.footer-informativo a:hover,
+.footer-informativo a:focus {
+  text-decoration: underline;
+}
+.footer-informativo address {
+  font-style: normal;
+}
+
+/* ---------- Formularios ---------- */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ea-azul-claro);
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
+}
+
+/* ---------- Responsivo: celulares ---------- */
+@media (max-width: 767.98px) {
+  .hero-publico {
+    padding: 2.5rem 0;
+    text-align: center;
+  }
+  .hero-publico .d-flex {
+    justify-content: center;
+  }
+  .seccion {
+    padding: 2rem 0;
+  }
+  .resumen-carrito {
+    position: static;
+  }
+}
+
+/* ---------- Carrusel de la portada ---------- */
+.carrusel-portal {
+  border-radius: var(--ea-radio);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+.carrusel-imagen {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+}
+.carrusel-sin-imagen {
+  aspect-ratio: 16 / 10;
+  color: #fff;
+  background: linear-gradient(135deg, var(--ea-azul) 0%, #0b4a7a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.carrusel-numero {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ea-amarillo);
+  color: var(--ea-azul);
+  font-weight: 700;
+}
+.carrusel-leyenda {
+  background: rgba(0, 43, 73, 0.8);
+  border-radius: 8px;
+  left: 8%;
+  right: 8%;
+  bottom: 2.25rem;
+  padding: 0.4rem 0.75rem;
+}
+
+/* Marca mas compacta en celulares, para que el boton de menu quede en la misma linea */
+@media (max-width: 575.98px) {
+  .marca-portal {
+    gap: 0.35rem !important;
+  }
+  .marca-logo {
+    height: 19px;
+  }
+  .marca-sombrero {
+    height: 16px;
+  }
+  .marca-separador {
+    height: 18px;
+  }
+  .marca-texto {
+    font-size: 0.85rem;
+  }
+  .navbar-publica .navbar-brand {
+    margin-right: 0;
+  }
+}
+
+/* Barra del portal en escritorio: enlaces un poco mas compactos para que todo quepa en una linea */
+@media (min-width: 1200px) {
+  .navbar-portal .navbar-nav .nav-link {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    font-size: 0.95rem;
+  }
+}

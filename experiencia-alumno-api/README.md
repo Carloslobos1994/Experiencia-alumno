@@ -153,10 +153,10 @@ Se cargan automáticamente si la base está vacía. Contraseña de todos: **`Duo
 
 | Rol | Correo |
 |---|---|
-| ADMIN | `mariafinanzas@adminduocuc.cl` |
-| PROFESOR (Fullstack II) | `mari.huertas@profesorduocuc.cl` |
-| PROFESOR (Aplicaciones Móviles) | `du.tessini@profesor.duocuc.cl` |
-| ALUMNO | `carlos.lobos@duocuc.cl` |
+| ADMIN | `maria@adminduocuc.cl` |
+| PROFESOR (Fullstack II) | `mario@profesorduocuc.cl` |
+| PROFESOR (Aplicaciones Móviles) | `dusty@profesorduocuc.cl` |
+| ALUMNO | `carlos@duocuc.cl` |
 | ALUMNO | `marcelo@duocuc.cl` |
 | ALUMNO | `angelo@duocuc.cl` |
 | ALUMNO | `emilio@duocuc.cl` |

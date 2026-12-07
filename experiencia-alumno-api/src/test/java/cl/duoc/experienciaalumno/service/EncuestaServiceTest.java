@@ -234,6 +234,33 @@ class EncuestaServiceTest {
         verify(encuestaRepository, never()).save(any());
     }
 
+    @Test
+    @DisplayName("Un curso solo puede tener una encuesta abierta: crear otra responde 409")
+    void crearConEncuestaAbierta() {
+        when(cursoRepository.findById(fullstack.getId())).thenReturn(Optional.of(fullstack));
+        when(encuestaRepository.findByActivaTrueAndCursoIdIn(List.of(fullstack.getId())))
+                .thenReturn(List.of(encuesta(5L, LocalDate.now().plusDays(10))));
+
+        assertThatThrownBy(() -> encuestaService.crear(
+                new EncuestaRequest(fullstack.getId(), "Otra encuesta", LocalDate.now().plusDays(7))))
+                .isInstanceOf(ConflictoException.class)
+                .hasMessageContaining("ya tiene una encuesta abierta");
+        verify(encuestaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Si la encuesta anterior ya venció, se puede crear una nueva para el curso")
+    void crearConEncuestaVencida() {
+        when(cursoRepository.findById(fullstack.getId())).thenReturn(Optional.of(fullstack));
+        when(encuestaRepository.findByActivaTrueAndCursoIdIn(List.of(fullstack.getId())))
+                .thenReturn(List.of(encuesta(5L, LocalDate.now().minusDays(1))));
+        when(encuestaRepository.save(any(Encuesta.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        encuestaService.crear(new EncuestaRequest(fullstack.getId(), "Encuesta nueva", LocalDate.now().plusDays(7)));
+
+        verify(encuestaRepository).save(any(Encuesta.class));
+    }
+
     private Encuesta encuesta(Long id, LocalDate cierre) {
         Encuesta e = new Encuesta(fullstack, "Encuesta Docente 2026-2", cierre);
         e.setId(id);

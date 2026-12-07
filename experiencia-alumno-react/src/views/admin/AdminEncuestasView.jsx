@@ -19,6 +19,7 @@ function AdminEncuestasView() {
   const { datos, cargando, error, recargar } = useDatos(cargarDatos);
   const [nueva, setNueva] = useState({ cursoId: '', titulo: 'Encuesta Docente 2026-2', fechaCierre: '' });
   const [resultado, setResultado] = useState(null);
+  const [resultadoId, setResultadoId] = useState(null);
   const [mensaje, setMensaje] = useState(null);
   const [errorAccion, setErrorAccion] = useState(null);
 
@@ -41,6 +42,14 @@ function AdminEncuestasView() {
 
   const crear = (evento) => {
     evento.preventDefault();
+    // Una sola encuesta abierta por curso (el backend tambien lo valida y responde 409)
+    const curso = datos?.cursos.find((c) => String(c.id) === String(nueva.cursoId));
+    const yaAbierta = datos?.encuestas.find((e) => e.abierta && curso && e.cursoCodigo === curso.codigo);
+    if (yaAbierta) {
+      setMensaje(null);
+      setErrorAccion(`${curso.codigo} ya tiene una encuesta abierta ("${yaAbierta.titulo}"). Ciérrala antes de crear otra.`);
+      return;
+    }
     ejecutar(
       () => encuestasService.crear({ ...nueva, cursoId: Number(nueva.cursoId) }),
       'Encuesta creada: los alumnos del curso ya pueden responderla.',
@@ -51,6 +60,7 @@ function AdminEncuestasView() {
     setErrorAccion(null);
     try {
       setResultado(await encuestasService.resultados(id));
+      setResultadoId(id);
     } catch (e) {
       setErrorAccion(mensajeError(e));
     }
@@ -98,7 +108,7 @@ function AdminEncuestasView() {
       </Card>
 
       <Row className="g-4">
-        <Col lg={7}>
+        <Col xs={12}>
           <Card className="shadow-sm border-0 p-3 rounded-3">
             <Table responsive hover className="align-middle mb-0">
               <thead className="table-light">
@@ -114,10 +124,10 @@ function AdminEncuestasView() {
                 {datos?.encuestas.map((e) => (
                   <tr key={e.id}>
                     <td>
-                      <strong>{e.cursoCodigo}</strong> {e.cursoNombre}
+                      <strong>{e.cursoCodigo}</strong> {e.cursoNombre} · <span className="text-muted">{e.titulo}</span>
                       <br /><small className="text-muted">{e.profesorNombre}</small>
                     </td>
-                    <td>{formatearFecha(e.fechaCierre)}</td>
+                    <td className="text-nowrap">{formatearFecha(e.fechaCierre)}</td>
                     <td>{e.respuestas}/{e.inscritos}</td>
                     <td><BadgeEstado estado={e.abierta ? 'ABIERTA' : 'CERRADA'} /></td>
                     <td className="text-end text-nowrap">
@@ -128,7 +138,14 @@ function AdminEncuestasView() {
                       )}
                       <Button size="sm" variant="danger"
                         onClick={() => window.confirm('¿Eliminar la encuesta y sus respuestas?')
-                          && ejecutar(() => encuestasService.eliminar(e.id), 'Encuesta eliminada')}>
+                          && ejecutar(async () => {
+                            await encuestasService.eliminar(e.id);
+                            // si se estaban viendo sus resultados, se dejan de mostrar
+                            if (resultadoId === e.id) {
+                              setResultado(null);
+                              setResultadoId(null);
+                            }
+                          }, 'Encuesta eliminada')}>
                         Eliminar
                       </Button>
                     </td>
@@ -138,9 +155,11 @@ function AdminEncuestasView() {
             </Table>
           </Card>
         </Col>
-        <Col lg={5}>
-          <ResultadosEncuesta resultado={resultado} />
-        </Col>
+        {resultado && (
+          <Col xs={12} lg={{ span: 8, offset: 2 }}>
+            <ResultadosEncuesta resultado={resultado} />
+          </Col>
+        )}
       </Row>
     </Container>
   );

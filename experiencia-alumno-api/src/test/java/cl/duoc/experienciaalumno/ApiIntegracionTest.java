@@ -27,9 +27,9 @@ import org.springframework.web.context.WebApplicationContext;
 @SpringBootTest
 class ApiIntegracionTest {
 
-    private static final String ADMIN = "mariafinanzas@adminduocuc.cl";
-    private static final String PROFESOR = "mari.huertas@profesorduocuc.cl";
-    private static final String ALUMNO = "carlos.lobos@duocuc.cl";
+    private static final String ADMIN = "maria@adminduocuc.cl";
+    private static final String PROFESOR = "mario@profesorduocuc.cl";
+    private static final String ALUMNO = "carlos@duocuc.cl";
 
     @Autowired
     private WebApplicationContext context;
@@ -118,6 +118,25 @@ class ApiIntegracionTest {
 
     private String credenciales(String email, String password) {
         return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}";
+    }
+
+    @Test
+    @DisplayName("Un JSON mal escrito responde 400 con un mensaje claro")
+    void jsonInvalido() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"email\": "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El cuerpo de la solicitud no es un JSON válido o tiene tipos incorrectos"));
+    }
+
+    @Test
+    @DisplayName("Un id que no es número responde 400 y una ruta inexistente responde 404")
+    void parametroYRutaInvalidos() throws Exception {
+        String admin = bearer(ADMIN);
+        mvc.perform(get("/api/v1/cursos/abc").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("Parámetro inválido: id"));
+        mvc.perform(get("/api/v1/no-existe").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isNotFound());
     }
 
     private String login(String email) throws Exception {

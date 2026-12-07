@@ -38,10 +38,10 @@ import org.springframework.web.context.WebApplicationContext;
 @Transactional
 class FlujosPorRolIntegracionTest {
 
-    private static final String ADMIN = "mariafinanzas@adminduocuc.cl";
-    private static final String MARIO = "mari.huertas@profesorduocuc.cl";
-    private static final String DUSTY = "du.tessini@profesor.duocuc.cl";
-    private static final String CARLOS = "carlos.lobos@duocuc.cl";
+    private static final String ADMIN = "maria@adminduocuc.cl";
+    private static final String MARIO = "mario@profesorduocuc.cl";
+    private static final String DUSTY = "dusty@profesorduocuc.cl";
+    private static final String CARLOS = "carlos@duocuc.cl";
     private static final String MARCELO = "marcelo@duocuc.cl";
     private static final String ANGELO = "angelo@duocuc.cl";
 
@@ -355,7 +355,7 @@ class FlujosPorRolIntegracionTest {
     }
 
     @Test
-    @DisplayName("Encuesta: ADMIN crea y elimina una encuesta; la fecha de cierre no puede estar en el pasado")
+    @DisplayName("Encuesta: ADMIN crea y elimina una encuesta; fecha de cierre futura y una sola abierta por curso")
     void adminCreaEncuesta() throws Exception {
         String admin = token(ADMIN);
         long fullstack = id(obtener(admin, "/api/v1/cursos"), "$[?(@.codigo=='DSY1104')].id");
@@ -364,6 +364,14 @@ class FlujosPorRolIntegracionTest {
         enviar(admin, post("/api/v1/encuestas"), String.format(json, "2020-01-01"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detalles.fechaCierre").exists());
+        // DSY1104 ya tiene la encuesta abierta de los datos iniciales: no se puede crear otra (409)
+        enviar(admin, post("/api/v1/encuestas"), String.format(json, "2099-12-31"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").value(containsString("ya tiene una encuesta abierta")));
+        long abierta = id(obtener(admin, "/api/v1/encuestas"), "$[?(@.cursoCodigo=='DSY1104')].id");
+        mvc.perform(patch("/api/v1/encuestas/" + abierta + "/cerrar").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk());
+
         long id = id(enviar(admin, post("/api/v1/encuestas"), String.format(json, "2099-12-31"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.abierta").value(true))

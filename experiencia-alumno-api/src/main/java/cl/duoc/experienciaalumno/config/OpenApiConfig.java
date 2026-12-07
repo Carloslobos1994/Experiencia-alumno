@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Configuration;
         info = @Info(
                 title = "Experiencia Alumno API",
                 version = "v1",
-                description = "API REST del portal Experiencia Alumno (DSY1104 - Evaluacion Parcial 3). "
+                description = "API REST del portal Experiencia Alumno (DSY1104 - Examen Final Transversal). "
                         + "1) Ejecute POST /api/v1/auth/login. 2) Copie el accessToken. "
                         + "3) Presione Authorize y peguelo (sin escribir 'Bearer').",
                 contact = @Contact(name = "Equipo Experiencia Alumno - Duoc UC Plaza Oeste")),

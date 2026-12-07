@@ -9,6 +9,8 @@ import cl.duoc.experienciaalumno.model.Rol;
 import cl.duoc.experienciaalumno.model.Usuario;
 import cl.duoc.experienciaalumno.repository.UsuarioRepository;
 import cl.duoc.experienciaalumno.security.SecurityUtils;
+import cl.duoc.experienciaalumno.util.CorreoInstitucional;
+import cl.duoc.experienciaalumno.util.RutUtils;
 import java.util.List;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -44,13 +46,15 @@ public class UsuarioService {
             throw new ReglaNegocioException("La contraseña es obligatoria al crear un usuario");
         }
         String email = req.email().trim().toLowerCase();
+        validarDominio(email, req.rol());
+        String rut = rutValido(req.rut());
         if (usuarioRepository.existsByEmailIgnoreCase(email)) {
             throw new ConflictoException("Ya existe un usuario con el correo " + email);
         }
-        if (usuarioRepository.existsByRut(req.rut().trim())) {
-            throw new ConflictoException("Ya existe un usuario con el RUT " + req.rut());
+        if (usuarioRepository.existsByRut(rut)) {
+            throw new ConflictoException("Ya existe un usuario con el RUT " + rut);
         }
-        Usuario usuario = new Usuario(req.nombre().trim(), req.rut().trim(), email,
+        Usuario usuario = new Usuario(req.nombre().trim(), rut, email,
                 passwordEncoder.encode(req.password()), req.rol(), req.carrera(), req.sede());
         usuario.setActivo(req.activo() == null || req.activo());
         usuario.setFotoUrl(vacioANull(req.fotoUrl()));
@@ -61,12 +65,15 @@ public class UsuarioService {
     public UsuarioResponse actualizar(Long id, UsuarioRequest req) {
         Usuario usuario = buscar(id);
         String email = req.email().trim().toLowerCase();
+        validarDominio(email, req.rol());
+        // Si el RUT no cambia se respeta el guardado; si cambia, se valida y se normaliza
+        String rut = usuario.getRut().equals(req.rut().trim()) ? usuario.getRut() : rutValido(req.rut());
 
         if (!usuario.getEmail().equalsIgnoreCase(email) && usuarioRepository.existsByEmailIgnoreCase(email)) {
             throw new ConflictoException("Ya existe un usuario con el correo " + email);
         }
-        if (!usuario.getRut().equals(req.rut().trim()) && usuarioRepository.existsByRut(req.rut().trim())) {
-            throw new ConflictoException("Ya existe un usuario con el RUT " + req.rut());
+        if (!usuario.getRut().equals(rut) && usuarioRepository.existsByRut(rut)) {
+            throw new ConflictoException("Ya existe un usuario con el RUT " + rut);
         }
         boolean desactivar = req.activo() != null && !req.activo();
         if (desactivar && id.equals(SecurityUtils.usuarioActual().id())) {
@@ -74,7 +81,7 @@ public class UsuarioService {
         }
 
         usuario.setNombre(req.nombre().trim());
-        usuario.setRut(req.rut().trim());
+        usuario.setRut(rut);
         usuario.setEmail(email);
         usuario.setRol(req.rol());
         usuario.setCarrera(req.carrera());
@@ -100,6 +107,23 @@ public class UsuarioService {
             throw new ReglaNegocioException("No puede desactivar su propia cuenta");
         }
         buscar(id).setActivo(false);
+    }
+
+    /** El dominio del correo debe ser el del rol (alumno @duocuc.cl, profesor @profesorduocuc.cl, admin @adminduocuc.cl). */
+    private static void validarDominio(String email, Rol rol) {
+        if (!CorreoInstitucional.correspondeARol(email, rol)) {
+            throw new ReglaNegocioException("Para el rol " + rol + " el correo debe terminar en @"
+                    + CorreoInstitucional.dominio(rol));
+        }
+    }
+
+    /** RUT con digito correcto (o solo el cuerpo) -> normalizado "01.088.899-9"; si no, 400. */
+    private static String rutValido(String rut) {
+        String normalizado = RutUtils.normalizar(rut);
+        if (normalizado == null) {
+            throw new ReglaNegocioException("RUT inválido: ingresa 7 u 8 números y, si incluyes el dígito verificador, que sea el correcto");
+        }
+        return normalizado;
     }
 
     private static String vacioANull(String texto) {

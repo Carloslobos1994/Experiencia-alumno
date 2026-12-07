@@ -87,6 +87,13 @@ public class EncuestaService {
     public EncuestaResponse crear(EncuestaRequest req) {
         Curso curso = cursoRepository.findById(req.cursoId())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Curso " + req.cursoId() + " no encontrado"));
+        // Una sola encuesta abierta por curso: hay que cerrar la anterior antes de crear otra
+        LocalDate hoy = LocalDate.now();
+        boolean yaAbierta = encuestaRepository.findByActivaTrueAndCursoIdIn(List.of(curso.getId())).stream()
+                .anyMatch(e -> e.estaAbierta(hoy));
+        if (yaAbierta) {
+            throw new ConflictoException("El curso " + curso.getCodigo() + " ya tiene una encuesta abierta. Ciérrala antes de crear otra");
+        }
         Encuesta encuesta = new Encuesta(curso, req.titulo().trim(), req.fechaCierre());
         return aResponse(encuestaRepository.save(encuesta));
     }

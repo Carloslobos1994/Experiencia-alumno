@@ -50,7 +50,7 @@ class UsuarioServiceTest {
     @DisplayName("Crear: normaliza el correo, encripta la contraseña con BCrypt y la foto vacía queda en null")
     void crearUsuario() {
         when(usuarioRepository.existsByEmailIgnoreCase("angelo@duocuc.cl")).thenReturn(false);
-        when(usuarioRepository.existsByRut("20.123.456-7")).thenReturn(false);
+        when(usuarioRepository.existsByRut("20.123.456-5")).thenReturn(false);
         when(passwordEncoder.encode("Duoc2026!")).thenReturn("$2a$10$hashDePrueba");
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -75,11 +75,11 @@ class UsuarioServiceTest {
     @Test
     @DisplayName("No se pueden repetir correos (409)")
     void crearCorreoDuplicado() {
-        when(usuarioRepository.existsByEmailIgnoreCase("carlos.lobos@duocuc.cl")).thenReturn(true);
+        when(usuarioRepository.existsByEmailIgnoreCase("carlos@duocuc.cl")).thenReturn(true);
 
-        assertThatThrownBy(() -> usuarioService.crear(request("Carlos.Lobos@duocuc.cl", "Duoc2026!", null, null)))
+        assertThatThrownBy(() -> usuarioService.crear(request("Carlos@duocuc.cl", "Duoc2026!", null, null)))
                 .isInstanceOf(ConflictoException.class)
-                .hasMessageContaining("carlos.lobos@duocuc.cl");
+                .hasMessageContaining("carlos@duocuc.cl");
         verify(passwordEncoder, never()).encode(anyString());
     }
 
@@ -90,7 +90,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findById(4L)).thenReturn(Optional.of(carlos));
 
         UsuarioResponse actualizado = usuarioService.actualizar(4L,
-                request("carlos.lobos@duocuc.cl", null, true, "/avatars/carlos.jpg"));
+                request("carlos@duocuc.cl", null, true, "/avatars/carlos.jpg"));
 
         assertThat(carlos.getPassword()).isEqualTo("hashActual");
         assertThat(actualizado.fotoUrl()).isEqualTo("/avatars/carlos.jpg");
@@ -137,17 +137,121 @@ class UsuarioServiceTest {
         assertThatThrownBy(() -> usuarioService.obtener(99L)).isInstanceOf(RecursoNoEncontradoException.class);
     }
 
+    @Test
+    @DisplayName("Crear: el RUT sin dígito se completa con su dígito y un 0 a la izquierda si es menor a 10 millones")
+    void crearNormalizaRut() {
+        when(passwordEncoder.encode("Duoc2026!")).thenReturn("hash");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        UsuarioRequest req = new UsuarioRequest("Pedro Soto", "1088899", "pedro@duocuc.cl", "Duoc2026!",
+                Rol.ALUMNO, null, null, true, null);
+
+        UsuarioResponse creado = usuarioService.crear(req);
+
+        assertThat(creado.rut()).isEqualTo("01.088.899-9");
+    }
+
+    @Test
+    @DisplayName("Crear: un RUT con dígito verificador incorrecto se rechaza (400)")
+    void crearRutInvalido() {
+        UsuarioRequest req = new UsuarioRequest("Pedro Soto", "10.888.999-9", "pedro@duocuc.cl", "Duoc2026!",
+                Rol.ALUMNO, null, null, true, null);
+
+        assertThatThrownBy(() -> usuarioService.crear(req))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("RUT inválido");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Crear: el dominio del correo debe corresponder al rol (profesor -> @profesorduocuc.cl)")
+    void crearDominioQueNoCorrespondeAlRol() {
+        UsuarioRequest req = new UsuarioRequest("Pedro Soto", "10888999", "pedro@duocuc.cl", "Duoc2026!",
+                Rol.PROFESOR, null, null, true, null);
+
+        assertThatThrownBy(() -> usuarioService.crear(req))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("@profesorduocuc.cl");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Editar: si cambia el RUT se valida, se normaliza y no puede repetirse (409)")
+    void actualizarRutRepetido() {
+        Usuario carlos = existente();
+        when(usuarioRepository.findById(4L)).thenReturn(Optional.of(carlos));
+        when(usuarioRepository.existsByRut("10.888.999-3")).thenReturn(true);
+        UsuarioRequest req = new UsuarioRequest("Carlos Lobos", "10888999", "carlos@duocuc.cl", null,
+                Rol.ALUMNO, null, null, true, null);
+
+        assertThatThrownBy(() -> usuarioService.actualizar(4L, req))
+                .isInstanceOf(ConflictoException.class)
+                .hasMessageContaining("10.888.999-3");
+    }
+
+    @Test
+    @DisplayName("Editar: cambia la contraseña si viene informada y no permite un correo de otro usuario (409)")
+    void actualizarPasswordYCorreoDuplicado() {
+        TestSeguridad.autenticarComo(20L, Rol.ADMIN);
+        Usuario carlos = existente();
+        when(usuarioRepository.findById(4L)).thenReturn(Optional.of(carlos));
+        when(passwordEncoder.encode("NuevaClave1")).thenReturn("hashNuevo");
+        when(usuarioRepository.existsByEmailIgnoreCase("angelo@duocuc.cl")).thenReturn(true);
+
+        usuarioService.actualizar(4L, new UsuarioRequest("Carlos Lobos", "12.345.678-5", "carlos@duocuc.cl",
+                "NuevaClave1", Rol.ALUMNO, null, null, true, null));
+        assertThat(carlos.getPassword()).isEqualTo("hashNuevo");
+
+        assertThatThrownBy(() -> usuarioService.actualizar(4L, new UsuarioRequest("Carlos Lobos", "12.345.678-5",
+                "angelo@duocuc.cl", null, Rol.ALUMNO, null, null, true, null)))
+                .isInstanceOf(ConflictoException.class);
+    }
+
+    @Test
+    @DisplayName("Editar: el administrador no puede desactivar su propia cuenta desde el formulario")
+    void actualizarNoDesactivaPropiaCuenta() {
+        TestSeguridad.autenticarComo(4L, Rol.ADMIN);
+        when(usuarioRepository.findById(4L)).thenReturn(Optional.of(existente()));
+
+        assertThatThrownBy(() -> usuarioService.actualizar(4L, new UsuarioRequest("Carlos Lobos", "12.345.678-5",
+                "carlos@duocuc.cl", null, Rol.ALUMNO, null, null, false, null)))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessage("No puede desactivar su propia cuenta");
+    }
+
+    @Test
+    @DisplayName("Listar sin filtro devuelve todos; obtener devuelve el usuario sin contraseña")
+    void listarTodosYObtener() {
+        Usuario carlos = existente();
+        when(usuarioRepository.findAllByOrderByRolAscNombreAsc()).thenReturn(List.of(carlos));
+        when(usuarioRepository.findById(4L)).thenReturn(Optional.of(carlos));
+
+        assertThat(usuarioService.listar(null)).hasSize(1);
+        assertThat(usuarioService.obtener(4L).email()).isEqualTo("carlos@duocuc.cl");
+    }
+
+    @Test
+    @DisplayName("Crear: un RUT que ya existe responde 409")
+    void crearRutDuplicado() {
+        when(usuarioRepository.existsByRut("10.888.999-3")).thenReturn(true);
+        UsuarioRequest req = new UsuarioRequest("Pedro Soto", "10888999", "pedro@duocuc.cl", "Duoc2026!",
+                Rol.ALUMNO, null, null, true, null);
+
+        assertThatThrownBy(() -> usuarioService.crear(req))
+                .isInstanceOf(ConflictoException.class)
+                .hasMessageContaining("10.888.999-3");
+    }
+
     private Usuario existente() {
-        Usuario u = new Usuario("Carlos Lobos", "12.345.678-9", "carlos.lobos@duocuc.cl", "hashActual",
+        Usuario u = new Usuario("Carlos Lobos", "12.345.678-5", "carlos@duocuc.cl", "hashActual",
                 Rol.ALUMNO, "Analista Programador", "Plaza Oeste");
         u.setId(4L);
         return u;
     }
 
     private UsuarioRequest request(String email, String password, Boolean activo, String fotoUrl) {
-        boolean esCarlos = email.trim().equalsIgnoreCase("carlos.lobos@duocuc.cl");
+        boolean esCarlos = email.trim().equalsIgnoreCase("carlos@duocuc.cl");
         return new UsuarioRequest(esCarlos ? "Carlos Lobos" : "Angelo Olivares",
-                esCarlos ? "12.345.678-9" : "20.123.456-7", email, password, Rol.ALUMNO,
+                esCarlos ? "12.345.678-5" : "20.123.456-5", email, password, Rol.ALUMNO,
                 esCarlos ? "Analista Programador" : "Ingeniería en Informática", "Plaza Oeste", activo, fotoUrl);
     }
 }

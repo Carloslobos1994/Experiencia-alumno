@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminEncuestasView from './AdminEncuestasView';
@@ -54,7 +54,7 @@ describe('AdminEncuestasView - ADMIN gestiona la encuesta docente', () => {
     });
     render(<AdminEncuestasView />);
 
-    await user.selectOptions(await screen.findByLabelText('Curso *'), '1');
+    await user.selectOptions(await screen.findByLabelText('Curso *'), '2');
     fireEvent.change(screen.getByLabelText('Cierre *'), { target: { value: '2020-01-01' } });
     await user.click(screen.getByRole('button', { name: 'Crear' }));
 
@@ -96,5 +96,72 @@ describe('AdminEncuestasView - ADMIN gestiona la encuesta docente', () => {
     await user.click(await screen.findByRole('button', { name: 'Resultados' }));
     expect(encuestasService.resultados).toHaveBeenCalledWith(5);
     expect(await screen.findByText(/aún no hay respuestas/i)).toBeInTheDocument();
+  });
+});
+
+describe('AdminEncuestasView - casos adicionales', () => {
+  beforeEach(() => {
+    encuestasService.listar.mockResolvedValue([...ENCUESTAS, { ...ENCUESTAS[0], id: 6, titulo: 'Encuesta 2026-1', abierta: false, activa: false }]);
+    academicoService.cursos.mockResolvedValue(CURSOS);
+  });
+
+  it('una encuesta cerrada se muestra como Cerrada', async () => {
+    render(<AdminEncuestasView />);
+    expect(await screen.findByText('Cerrada')).toBeInTheDocument();
+  });
+
+  it('si fallan los resultados muestra el error y se puede cerrar; el título de la encuesta se puede editar', async () => {
+    const user = userEvent.setup();
+    encuestasService.resultados.mockRejectedValue({ response: { data: { mensaje: 'Encuesta no encontrada' } } });
+    render(<AdminEncuestasView />);
+    await user.click((await screen.findAllByRole('button', { name: 'Resultados' }))[0]);
+    expect(await screen.findByText('Encuesta no encontrada')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByText('Encuesta no encontrada')).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Título *'));
+    await user.type(screen.getByLabelText('Título *'), 'Encuesta especial');
+    expect(screen.getByLabelText('Título *')).toHaveValue('Encuesta especial');
+  });
+
+  it('el aviso de éxito al cerrar una encuesta se puede cerrar', async () => {
+    const user = userEvent.setup();
+    encuestasService.cerrar.mockResolvedValue({});
+    render(<AdminEncuestasView />);
+    await user.click(await screen.findByRole('button', { name: 'Cerrar' }));
+    const aviso = await screen.findByRole('alert');
+    await user.click(within(aviso).getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('AdminEncuestasView - una encuesta abierta por curso', () => {
+  beforeEach(() => {
+    encuestasService.listar.mockResolvedValue(ENCUESTAS);
+    academicoService.cursos.mockResolvedValue(CURSOS);
+  });
+
+  it('no deja crear otra encuesta si el curso ya tiene una abierta', async () => {
+    const user = userEvent.setup();
+    render(<AdminEncuestasView />);
+    await user.selectOptions(await screen.findByLabelText('Curso *'), '1');
+    fireEvent.change(screen.getByLabelText('Cierre *'), { target: { value: '2026-12-20' } });
+    await user.click(screen.getByRole('button', { name: 'Crear' }));
+    expect(await screen.findByText(/DSY1104 ya tiene una encuesta abierta/)).toBeInTheDocument();
+    expect(encuestasService.crear).not.toHaveBeenCalled();
+  });
+
+  it('al eliminar la encuesta cuyos resultados se ven, el panel desaparece', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    encuestasService.resultados.mockResolvedValue({
+      titulo: 'Resultados Fullstack', cursoNombre: 'Desarrollo Fullstack II', profesorNombre: 'Mario', respuestas: 0, inscritos: 4, comentarios: [],
+    });
+    encuestasService.eliminar.mockResolvedValue({});
+    render(<AdminEncuestasView />);
+    await user.click(await screen.findByRole('button', { name: 'Resultados' }));
+    expect(await screen.findByText('Resultados Fullstack')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => expect(screen.queryByText('Resultados Fullstack')).not.toBeInTheDocument());
+    confirmar.mockRestore();
   });
 });

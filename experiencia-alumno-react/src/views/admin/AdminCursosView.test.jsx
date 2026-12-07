@@ -124,3 +124,55 @@ describe('AdminCursosView - ADMIN gestiona cursos e inscripciones', () => {
     expect(academicoService.desinscribir).toHaveBeenCalledWith(1, 4);
   });
 });
+
+describe('AdminCursosView - casos adicionales', () => {
+  beforeEach(() => {
+    academicoService.cursos.mockResolvedValue(CURSOS);
+    usuariosService.listar.mockImplementation((rol) => Promise.resolve(rol === 'PROFESOR' ? PROFESORES : ALUMNOS));
+  });
+
+  it('si se cancela la confirmación no elimina el curso', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<AdminCursosView />);
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    expect(academicoService.eliminarCurso).not.toHaveBeenCalled();
+    confirmar.mockRestore();
+  });
+
+  it('elimina un curso sin evaluaciones y recarga la lista; el error se puede cerrar', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    academicoService.eliminarCurso.mockResolvedValueOnce({}).mockRejectedValueOnce({ response: { data: { mensaje: 'Error al eliminar' } } });
+    render(<AdminCursosView />);
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => expect(academicoService.cursos).toHaveBeenCalledTimes(2));
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    expect(await screen.findByText('Error al eliminar')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close alert' }));
+    expect(screen.queryByText('Error al eliminar')).not.toBeInTheDocument();
+    confirmar.mockRestore();
+  });
+
+  it('Cancelar cierra el formulario del curso', async () => {
+    const user = userEvent.setup();
+    render(<AdminCursosView />);
+    await user.click(await screen.findByRole('button', { name: 'Nuevo curso' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByLabelText('Código *')).not.toBeInTheDocument());
+  });
+
+  it('inscripciones: curso vacío, error del backend y cierre del modal', async () => {
+    const user = userEvent.setup();
+    academicoService.alumnosCurso.mockResolvedValue([]);
+    academicoService.inscribir.mockRejectedValue({ response: { data: { mensaje: 'El alumno ya está inscrito' } } });
+    render(<AdminCursosView />);
+    await user.click(await screen.findByRole('button', { name: 'Inscripciones' }));
+    expect(await screen.findByText('Sin alumnos inscritos.')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Alumno a inscribir'), '4');
+    await user.click(screen.getByRole('button', { name: 'Inscribir' }));
+    expect(await screen.findByText('El alumno ya está inscrito')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByLabelText('Alumno a inscribir')).not.toBeInTheDocument());
+  });
+});

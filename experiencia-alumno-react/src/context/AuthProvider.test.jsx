@@ -31,7 +31,7 @@ function Consumidor() {
   return (
     <div>
       <span data-testid="estado">{estado}</span>
-      <button onClick={() => login('  Carlos.Lobos@DUOCUC.cl ', 'Duoc2026!')}>entrar</button>
+      <button onClick={() => login('  Carlos@DUOCUC.cl ', 'Duoc2026!')}>entrar</button>
       <button onClick={logout}>salir</button>
     </div>
   );
@@ -54,7 +54,7 @@ describe('AuthProvider - manejo de sesión con JWT', () => {
 
     await user.click(screen.getByRole('button', { name: 'entrar' }));
 
-    expect(authService.login).toHaveBeenCalledWith('carlos.lobos@duocuc.cl', 'Duoc2026!');
+    expect(authService.login).toHaveBeenCalledWith('carlos@duocuc.cl', 'Duoc2026!');
     expect(await screen.findByText('Carlos Lobos')).toBeInTheDocument();
     expect(leerSesion().usuario).toEqual(CARLOS);
   });

@@ -21,7 +21,7 @@ class JwtServiceTest {
     @BeforeEach
     void preparar() {
         jwtService = new JwtService(SECRETO, 900000, 604800000);
-        usuario = new Usuario("Carlos", "11-1", "carlos.lobos@duocuc.cl", "x", Rol.ALUMNO, null, null);
+        usuario = new Usuario("Carlos", "11-1", "carlos@duocuc.cl", "x", Rol.ALUMNO, null, null);
         usuario.setId(4L);
     }
 
@@ -34,7 +34,7 @@ class JwtServiceTest {
 
         assertThat(resultado).isPresent();
         assertThat(resultado.get().id()).isEqualTo(4L);
-        assertThat(resultado.get().email()).isEqualTo("carlos.lobos@duocuc.cl");
+        assertThat(resultado.get().email()).isEqualTo("carlos@duocuc.cl");
         assertThat(resultado.get().rol()).isEqualTo(Rol.ALUMNO);
     }
 
@@ -53,7 +53,7 @@ class JwtServiceTest {
     @DisplayName("Si un alumno cambia su rol a ADMIN dentro del token, la firma no coincide y se rechaza")
     void tokenFalsificadoRechazado() {
         String[] partes = jwtService.generarAccessToken(usuario).split("\\.");
-        String contenidoFalso = "{\"sub\":\"carlos.lobos@duocuc.cl\",\"id\":\"4\",\"rol\":\"ADMIN\","
+        String contenidoFalso = "{\"sub\":\"carlos@duocuc.cl\",\"id\":\"4\",\"rol\":\"ADMIN\","
                 + "\"tipo\":\"access\",\"exp\":9999999999}";
         String payloadFalso = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(contenidoFalso.getBytes(StandardCharsets.UTF_8));

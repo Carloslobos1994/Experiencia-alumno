@@ -68,3 +68,19 @@ describe('utils/sesion - lectura del JWT', () => {
     expect(tokenExpirado(crearToken({ sub: 'x' }))).toBe(true);
   });
 });
+
+describe('utils/sesion - guardarTokens conserva lo anterior', () => {
+  it('si no hay sesión previa guarda los tokens nuevos', async () => {
+    const { guardarTokens, leerSesion } = await import('./sesion');
+    sessionStorage.clear();
+    guardarTokens('a', 'r', { id: 1 });
+    expect(leerSesion()).toEqual({ accessToken: 'a', refreshToken: 'r', usuario: { id: 1 } });
+  });
+
+  it('si el refresh no trae refreshToken ni usuario conserva los anteriores', async () => {
+    const { guardarTokens, guardarSesion, leerSesion } = await import('./sesion');
+    guardarSesion({ accessToken: 'viejo', refreshToken: 'r1', usuario: { id: 4 } });
+    guardarTokens('nuevo');
+    expect(leerSesion()).toEqual({ accessToken: 'nuevo', refreshToken: 'r1', usuario: { id: 4 } });
+  });
+});

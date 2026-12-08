@@ -1,29 +1,37 @@
 # Experiencia Alumno · Duoc UC
 
-Aplicación full stack del portal del estudiante (DSY1104 Desarrollo Fullstack II).
+Aplicación full stack del portal del estudiante (DSY1104 Desarrollo Fullstack II · Examen Final Transversal).
+
+- **Portal:** http://100.30.26.113
+- **Swagger:** http://100.30.26.113/swagger-ui/index.html
+- **Video de presentación:** [`experiencia-alumno-react/public/media/experiencia-alumno.mp4`](experiencia-alumno-react/public/media/experiencia-alumno.mp4) (también se ve en la portada del portal)
 
 | Carpeta | Contenido |
 |---|---|
-| [`experiencia-alumno-api/`](experiencia-alumno-api/) | Backend Spring Boot: API REST `/api/v1`, JWT con roles, PostgreSQL en AWS EC2, Swagger |
-| [`experiencia-alumno-react/`](experiencia-alumno-react/) | Frontend React + Vite: Atomic Design, Axios, sesión con JWT, rutas protegidas por rol |
+| [`experiencia-alumno-api/`](experiencia-alumno-api/) | Backend Spring Boot: API REST `/api/v1` (54 endpoints), JWT con roles, PostgreSQL en AWS EC2, Swagger |
+| [`experiencia-alumno-react/`](experiencia-alumno-react/) | Frontend React + Vite: Atomic Design, Bootstrap responsive, Axios, sesión con JWT, rutas protegidas por rol |
+| [`docs/`](docs/) | ERS, manual de usuario, documentación de APIs, APIs e integración y cobertura del testing |
 
-## Roles
-- **Alumno:** perfil, cursos y notas, carrito de mensualidades, encuesta docente, portafolio y mensajes.
-- **Profesor:** evaluaciones y notas de sus cursos, resultados anónimos de la encuesta, mensajes.
-- **Administración (Finanzas):** usuarios, cursos e inscripciones, mensualidades y boletas, encuestas, mensajes.
+## Roles y cuentas
+| Rol | Dominio del correo | Puede |
+|---|---|---|
+| Alumno | `@duocuc.cl` | Ver cursos y notas, pagar mensualidades con carrito y boleta, responder la encuesta docente, ver su portafolio y enviar mensajes |
+| Profesor | `@profesorduocuc.cl` | Gestionar evaluaciones y notas de sus cursos y ver resultados anónimos de la encuesta |
+| Administración | `@adminduocuc.cl` | Gestionar usuarios (RUT calculado y correo según el rol), cursos, mensualidades, boletas y encuestas |
 
 ## Pruebas
-| Proyecto | Pruebas | Cobertura de líneas |
+| Proyecto | Pruebas | Cobertura |
 |---|---|---|
-| Backend (JUnit 5 + Mockito + MockMvc, JaCoCo) | 75 | 93 % |
-| Frontend (Vitest + Testing Library, v8) | 144 | 85,4 % |
+| Backend (JUnit 5 + Mockito + MockMvc, JaCoCo) | 125 | 95 % instrucciones · 90 % ramas |
+| Frontend unitarias (Vitest + Testing Library, jsdom) | 328 | 99,5 % líneas · 96,5 % ramas |
+| Frontend en navegador real (Vitest + Chromium) | 13 | Flujos completos |
 
 ## Equipo
-| Integrante | Carrera | Aporte |
+| Integrante | Carrera | Presenta |
 |---|---|---|
-| Carlos Lobos | Analista Programador | Arquitectura, modelo de datos, seguridad JWT, documentación y despliegue |
-| Angelo Olivares | Ingeniería en Informática | Lógica de negocio del backend: módulo académico, mensajería, encuesta y pruebas de integración |
-| Marcelo Pincheira | Ingeniería en Informática | Frontend base (Axios, sesión, rutas protegidas) y vistas del alumno |
-| Emilio Núñez | Ingeniería en Informática | Backend de finanzas y vistas de profesor y administración |
+| Emilio Núñez | Ingeniería en Informática | Arquitectura, backend en capas, base de datos y despliegue en AWS |
+| Carlos Lobos | Analista Programador | API REST, Swagger y reglas de negocio |
+| Angelo Olivares | Ingeniería en Informática | Seguridad JWT, sesión, restricciones por rol y validación de formularios |
+| Marcelo Pincheira | Ingeniería en Informática | React, flujo de compra, diseño responsive y pruebas |
 
 Las instrucciones para ejecutar cada proyecto están en su propio README.
